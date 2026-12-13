@@ -1,0 +1,56 @@
+# Paper2Lab V4 内网私有化一键交付编排（高校重点实验室 / 科研院所 / 生物医药企业）
+# 安全基线：
+#   - P2L_DEPLOY_MODE=private：从隐私路由网关物理阻断一切公网 LLM 出站请求
+#   - 内部模型网络 internal_only: true，彻底断绝未发表论文外泄可能
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: v4_platform/deploy/Dockerfile.backend
+    environment:
+      P2L_DEPLOY_MODE: private
+      P2L_V4_DATA_DIR: /data
+      P2L_LOCAL_LLM_URL: http://host.docker.internal:8080/v1
+      P2L_KMS_MASTER_SECRET: ${P2L_KMS_MASTER_SECRET:-replace-with-32byte-random-secret}
+      P2L_V4_WORKERS: "4"
+    volumes:
+      - p2l_private_data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - internal_net
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: paper2lab
+      POSTGRES_USER: p2l
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-prod}
+    volumes:
+      - p2l_pg_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-p2ladmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-in-prod}
+    volumes:
+      - p2l_minio_data:/data
+    networks:
+      - internal_net
+    restart: unless-stopped
+
+networks:
+  internal_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  p2l_private_data:
+  p2l_pg_data:
+  p2l_minio_data:

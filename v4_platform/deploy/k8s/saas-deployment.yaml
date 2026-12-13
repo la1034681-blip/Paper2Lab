@@ -1,0 +1,86 @@
+# Paper2Lab V4 公有云多租户 SaaS Kubernetes 部署清单（含 HPA + 沙箱断网 NetworkPolicy）
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paper2lab-saas
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p2l-control-plane
+  namespace: paper2lab-saas
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: p2l-control-plane
+  template:
+    metadata:
+      labels:
+        app: p2l-control-plane
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: backend
+          image: registry.example.com/paper2lab/v4-backend:4.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: P2L_DEPLOY_MODE
+              value: "saas"
+            - name: P2L_KMS_MASTER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: p2l-kms-secret
+                  key: master-key
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: p2l-control-plane-hpa
+  namespace: paper2lab-saas
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: p2l-control-plane
+  minReplicas: 2
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# 强制沙箱 Pod 零出网、零入网策略（防数据渗漏与恶意代码 SSRF）
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: p2l-sandbox-deny-all-egress
+  namespace: paper2lab-saas
+spec:
+  podSelector:
+    matchLabels:
+      tier: sandbox-worker
+  policyTypes:
+    - Ingress
+    - Egress
+  egress: []
+  ingress: []

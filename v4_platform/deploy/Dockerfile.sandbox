@@ -1,0 +1,16 @@
+# Level 1/2 不可信文件解析与受控 Dry-Run 隔离沙箱镜像
+# 运行约束：必须附带 --network=none --read-only --cap-drop=ALL --pids-limit=64 --memory=512m
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp
+
+RUN useradd -m -u 20001 sandbox && mkdir -p /sandbox/paper2lab /work/input
+WORKDIR /sandbox
+
+RUN pip install --no-cache-dir pymupdf>=1.24 pyyaml>=6.0
+COPY paper2lab /sandbox/paper2lab
+
+USER sandbox
+ENTRYPOINT ["python", "-I", "-S"]

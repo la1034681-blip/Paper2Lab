@@ -1,0 +1,21 @@
+FROM python:3.13-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    P2L_DEPLOY_MODE=hybrid
+
+RUN useradd -m -u 10001 p2l && mkdir -p /app /data && chown -R p2l:p2l /app /data
+WORKDIR /app
+
+COPY v4_platform/backend/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY paper2lab /app/paper2lab
+COPY v4_platform/backend /app/v4_platform/backend
+
+USER p2l
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+
+CMD ["uvicorn", "v4_platform.backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

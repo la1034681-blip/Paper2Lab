@@ -1,0 +1,105 @@
+# =====================================================================
+# Paper2Lab GitHub .gitignore
+# 自动屏蔽敏感凭据、运行期账本/缓存、超大模型权重及构建依赖
+# =====================================================================
+
+# --- 1. 敏感信息、密钥与本地私有配置（严禁提交）---
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+!.streamlit/secrets.toml.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+*secret*.json
+*secret*.yaml
+*secret*.yml
+*secret*.toml
+*credential*.json
+*credentials*
+api_key*
+api_keys*
+*.token
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+agent_config.json
+!tools/agent_config.example.json
+
+# --- 2. 运行期数据、审计账本、数据库与缓存 ---
+cache/
+v4_platform/backend/runtime_data/
+runtime_data/
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.db
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.trash_tmp/
+eval_output_test/
+*.baiduyun.uploading.cfg
+
+# --- 3. 非核心主体目录、本地模型、演示包、文档、视频与下载链接（本地保留，不上传 GitHub）---
+*.gguf
+*.bin
+*.safetensors
+*.pth
+*.pt
+*.ckpt
+*.onnx
+书生本地模型/
+demo/
+docs/
+promo_video/
+promo_vedio/
+/src/
+Paper2Lab测试集/
+模型权重下载链接*.txt
+Paper2Lab技术文档*.pdf
+
+# --- 4. Python 虚拟环境与字节码 ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- 5. Remotion 视频工程依赖与大体积渲染产物 ---
+promo_video/node_modules/
+promo_video/out/
+promo_video/build/
+promo_video/.remotion/
+promo_video/public/soundtrack.wav
+*.mp4
+*.mov
+*.avi
+
+# --- 6. IDE、编辑器与操作系统元数据 ---
+.vscode/
+.idea/
+*.sublime-*
+.DS_Store
+Thumbs.db
+desktop.ini
